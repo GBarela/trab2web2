@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinterest Clone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-100">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-red-500">Pinterest Clone</h1>
+            <div class="flex items-center gap-4">
+                <% if (user) { %>
+                    <span class="text-gray-600">Olá, <%= user.name || user.email %></span>
+                    <a href="/publish" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+                        + Novo Pin
+                    </a>
+                    <a href="/logout" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                        Sair
+                    </a>
+                <% } else { %>
+                    <a href="/login" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+                        Login
+                    </a>
+                    <a href="/signup" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                        Cadastrar
+                    </a>
+                <% } %>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-6">
+        <!-- Ordenação -->
+        <div class="mb-6 flex justify-between items-center">
+            <h2 class="text-xl font-semibold text-gray-800">
+                <%= pagination.totalCount %> pin<%= pagination.totalCount !== 1 ? 's' : '' %> encontrado<%= pagination.totalCount !== 1 ? 's' : '' %>
+            </h2>
+            <div class="flex items-center gap-2">
+                <span class="text-sm text-gray-600">Ordenar por:</span>
+                <a href="?orderBy=date&page=1" 
+                   class="px-3 py-1 rounded-lg text-sm <%= orderBy === 'date' ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' %> transition">
+                    Mais recentes
+                </a>
+                <a href="?orderBy=likes&page=1" 
+                   class="px-3 py-1 rounded-lg text-sm <%= orderBy === 'likes' ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' %> transition">
+                    Mais curtidos
+                </a>
+            </div>
+        </div>
+        
+        <% if (pins.length === 0) { %>
+            <div class="text-center py-12">
+                <p class="text-gray-500 text-lg">Nenhum pin publicado ainda.</p>
+                <% if (user) { %>
+                    <a href="/publish" class="inline-block mt-4 px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+                        Publicar o primeiro pin
+                    </a>
+                <% } %>
+            </div>
+        <% } else { %>
+            <!-- Grid de Pins -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <% pins.forEach(pin => { %>
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden group" id="pin-<%= pin.id %>">
+                        <div class="relative">
+                            <% if (pin.link) { %>
+                                <a href="<%= pin.link %>" target="_blank" rel="noopener noreferrer">
+                                    <img src="/uploads/<%= pin.image %>" alt="<%= pin.title %>" 
+                                         class="w-full h-48 object-cover group-hover:opacity-90 transition" />
+                                </a>
+                            <% } else { %>
+                                <img src="/uploads/<%= pin.image %>" alt="<%= pin.title %>" 
+                                     class="w-full h-48 object-cover" />
+                            <% } %>
+                            
+                            <% if (user && user.id === pin.userId) { %>
+                                <button onclick="deletePin(<%= pin.id %>)" 
+                                        class="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition hover:bg-red-600"
+                                        title="Deletar pin">
+                                    ✕
+                                </button>
+                            <% } %>
+                        </div>
+                        
+                        <div class="p-4">
+                            <% if (pin.title) { %>
+                                <h3 class="font-semibold text-gray-800 mb-1"><%= pin.title %></h3>
+                            <% } %>
+                            <% if (pin.description) { %>
+                                <p class="text-sm text-gray-600 mb-2 line-clamp-2"><%= pin.description %></p>
+                            <% } %>
+                            
+                            <div class="flex justify-between items-center mt-3">
+                                <span class="text-xs text-gray-500">
+                                    por <%= pin.user.name || 'Anônimo' %>
+                                </span>
+                                
+                                <button onclick="toggleLike(<%= pin.id %>)" 
+                                        class="flex items-center gap-1 px-3 py-1 rounded-full text-sm transition
+                                               <%= pin.isLiked ? 'bg-red-100 text-red-500' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' %>"
+                                        id="like-btn-<%= pin.id %>">
+                                    <span id="like-icon-<%= pin.id %>"><%= pin.isLiked ? '❤️' : '🤍' %></span>
+                                    <span id="like-count-<%= pin.id %>"><%= pin.likesCount %></span>
+                                </button>
+                            </div>
+                            
+                            <% if (pin.link) { %>
+                                <a href="<%= pin.link %>" target="_blank" rel="noopener noreferrer" 
+                                   class="block mt-2 text-xs text-blue-500 hover:underline truncate">
+                                    <%= pin.link %>
+                                </a>
+                            <% } %>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+            
+            <!-- Paginação -->
+            <% if (pagination.totalPages > 1) { %>
+                <div class="mt-8 flex justify-center items-center gap-2">
+                    <% if (pagination.hasPrev) { %>
+                        <a href="?page=<%= pagination.page - 1 %>&orderBy=<%= orderBy %>" 
+                           class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                            ← Anterior
+                        </a>
+                    <% } %>
+                    
+                    <span class="px-4 py-2 text-gray-600">
+                        Página <%= pagination.page %> de <%= pagination.totalPages %>
+                    </span>
+                    
+                    <% if (pagination.hasNext) { %>
+                        <a href="?page=<%= pagination.page + 1 %>&orderBy=<%= orderBy %>" 
+                           class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                            Próxima →
+                        </a>
+                    <% } %>
+                </div>
+            <% } %>
+        <% } %>
+    </main>
+
+    <script>
+        async function toggleLike(pinId) {
+            <% if (!user) { %>
+                window.location.href = '/login';
+                return;
+            <% } %>
+            
+            try {
+                const response = await fetch(`/pin/${pinId}/like`, { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const btn = document.getElementById(`like-btn-${pinId}`);
+                    const icon = document.getElementById(`like-icon-${pinId}`);
+                    const count = document.getElementById(`like-count-${pinId}`);
+                    
+                    icon.textContent = data.isLiked ? '❤️' : '🤍';
+                    count.textContent = data.likesCount;
+                    
+                    if (data.isLiked) {
+                        btn.classList.remove('bg-gray-100', 'text-gray-600');
+                        btn.classList.add('bg-red-100', 'text-red-500');
+                    } else {
+                        btn.classList.remove('bg-red-100', 'text-red-500');
+                        btn.classList.add('bg-gray-100', 'text-gray-600');
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao curtir:', error);
+            }
+        }
+        
+        async function deletePin(pinId) {
+            if (!confirm('Tem certeza que deseja deletar este pin?')) return;
+            
+            try {
+                const response = await fetch(`/pin/${pinId}`, { method: 'DELETE' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById(`pin-${pinId}`).remove();
+                } else {
+                    alert(data.error || 'Erro ao deletar pin');
+                }
+            } catch (error) {
+                console.error('Erro ao deletar:', error);
+            }
+        }
+    </script>
+</body>
+</html>
